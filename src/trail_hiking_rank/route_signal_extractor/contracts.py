@@ -34,6 +34,8 @@ class TrailCandidateSignal:
     tags: tuple[str, ...]
     updated_at: str
     sanitized_flags: tuple[str, ...] = field(default_factory=tuple)
+    last_surveyed_at: str = ""
+    storm_after_survey: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize normalized candidate signal into a JSON-safe dictionary."""
@@ -53,6 +55,8 @@ class TrailCandidateSignal:
             "tags": list(self.tags),
             "updated_at": self.updated_at,
             "sanitized_flags": list(self.sanitized_flags),
+            "last_surveyed_at": self.last_surveyed_at,
+            "storm_after_survey": self.storm_after_survey,
         }
 
 

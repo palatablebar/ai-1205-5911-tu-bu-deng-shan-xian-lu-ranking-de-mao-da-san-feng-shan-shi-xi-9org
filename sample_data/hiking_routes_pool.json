@@ -12,8 +12,15 @@
       "completion_rate": 0.91,
       "logged_exposure_pos": 2,
       "propensity_score": 0.62,
-      "tags": ["高山草甸", "雪山倒影", "栈道木桥", "中级徒步"],
-      "updated_at": "2026-12-05T08:00:00Z"
+      "tags": [
+        "高山草甸",
+        "雪山倒影",
+        "栈道木桥",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T08:00:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-102",
@@ -26,8 +33,15 @@
       "completion_rate": 0.84,
       "logged_exposure_pos": 1,
       "propensity_score": 0.85,
-      "tags": ["高山草甸", "云海日出", "山脊线", "进阶拉练"],
-      "updated_at": "2026-12-05T07:45:00Z"
+      "tags": [
+        "高山草甸",
+        "云海日出",
+        "山脊线",
+        "进阶拉练"
+      ],
+      "updated_at": "2026-12-05T07:45:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-103",
@@ -40,8 +54,15 @@
       "completion_rate": 0.88,
       "logged_exposure_pos": 5,
       "propensity_score": 0.34,
-      "tags": ["峡谷", "激流绝壁", "天梯栈道", "中级徒步"],
-      "updated_at": "2026-12-05T08:10:00Z"
+      "tags": [
+        "峡谷",
+        "激流绝壁",
+        "天梯栈道",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T08:10:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-104",
@@ -54,8 +75,15 @@
       "completion_rate": 0.79,
       "logged_exposure_pos": 3,
       "propensity_score": 0.51,
-      "tags": ["峡谷", "海子", "高海拔", "重装"],
-      "updated_at": "2026-12-05T09:05:00Z"
+      "tags": [
+        "峡谷",
+        "海子",
+        "高海拔",
+        "重装"
+      ],
+      "updated_at": "2026-12-05T09:05:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-105",
@@ -68,8 +96,15 @@
       "completion_rate": 0.95,
       "logged_exposure_pos": 1,
       "propensity_score": 0.89,
-      "tags": ["林道", "古道石阶", "竹林溪谷", "入门徒步"],
-      "updated_at": "2026-12-05T06:20:00Z"
+      "tags": [
+        "林道",
+        "古道石阶",
+        "竹林溪谷",
+        "入门徒步"
+      ],
+      "updated_at": "2026-12-05T06:20:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-106",
@@ -82,8 +117,15 @@
       "completion_rate": 0.86,
       "logged_exposure_pos": 7,
       "propensity_score": 0.22,
-      "tags": ["林道", "冷杉林", "苔藓秘境", "中级徒步"],
-      "updated_at": "2026-12-05T07:15:00Z"
+      "tags": [
+        "林道",
+        "冷杉林",
+        "苔藓秘境",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T07:15:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-107",
@@ -96,8 +138,15 @@
       "completion_rate": 0.92,
       "logged_exposure_pos": 6,
       "propensity_score": 0.27,
-      "tags": ["丹霞", "赤壁地貌", "戈壁旱峡", "摄影线"],
-      "updated_at": "2026-12-05T08:30:00Z"
+      "tags": [
+        "丹霞",
+        "赤壁地貌",
+        "戈壁旱峡",
+        "摄影线"
+      ],
+      "updated_at": "2026-12-05T08:30:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-108",
@@ -110,8 +159,15 @@
       "completion_rate": 0.89,
       "logged_exposure_pos": 4,
       "propensity_score": 0.43,
-      "tags": ["丹霞", "峰林脊线", "云海栈道", "中级徒步"],
-      "updated_at": "2026-12-05T08:00:00Z"
+      "tags": [
+        "丹霞",
+        "峰林脊线",
+        "云海栈道",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T08:00:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-109",
@@ -124,8 +180,15 @@
       "completion_rate": 0.85,
       "logged_exposure_pos": 4,
       "propensity_score": 0.45,
-      "tags": ["峡谷", "红岩绝壁", "涉水溪段", "中级徒步"],
-      "updated_at": "2026-12-05T07:50:00Z"
+      "tags": [
+        "峡谷",
+        "红岩绝壁",
+        "涉水溪段",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T07:50:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-110",
@@ -138,8 +201,15 @@
       "completion_rate": 0.94,
       "logged_exposure_pos": 2,
       "propensity_score": 0.72,
-      "tags": ["海岸线", "海蚀礁石", "海风岬角", "入门徒步"],
-      "updated_at": "2026-12-05T08:40:00Z"
+      "tags": [
+        "海岸线",
+        "海蚀礁石",
+        "海风岬角",
+        "入门徒步"
+      ],
+      "updated_at": "2026-12-05T08:40:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-111",
@@ -149,11 +219,18 @@
       "distance_km": 13.6,
       "cumulative_climb_m": 380,
       "max_elevation_m": 260,
-      "completion_rate": 0.90,
+      "completion_rate": 0.9,
       "logged_exposure_pos": 8,
       "propensity_score": 0.19,
-      "tags": ["海岸线", "海崖草坡", "渔村古道", "休闲徒步"],
-      "updated_at": "2026-12-05T07:20:00Z"
+      "tags": [
+        "海岸线",
+        "海崖草坡",
+        "渔村古道",
+        "休闲徒步"
+      ],
+      "updated_at": "2026-12-05T07:20:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-112",
@@ -166,8 +243,15 @@
       "completion_rate": 0.74,
       "logged_exposure_pos": 9,
       "propensity_score": 0.16,
-      "tags": ["高山草甸", "重装露营", "高海拔垭口", "高阶穿越"],
-      "updated_at": "2026-12-05T06:55:00Z"
+      "tags": [
+        "高山草甸",
+        "重装露营",
+        "高海拔垭口",
+        "高阶穿越"
+      ],
+      "updated_at": "2026-12-05T06:55:00Z",
+      "last_surveyed_at": "2026-12-02T09:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-113",
@@ -180,8 +264,15 @@
       "completion_rate": 0.93,
       "logged_exposure_pos": 5,
       "propensity_score": 0.36,
-      "tags": ["林道", "竹海", "溪涧", "周末轻徒步"],
-      "updated_at": "2026-12-05T08:15:00Z"
+      "tags": [
+        "林道",
+        "竹海",
+        "溪涧",
+        "周末轻徒步"
+      ],
+      "updated_at": "2026-12-05T08:15:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-114",
@@ -194,8 +285,15 @@
       "completion_rate": 0.87,
       "logged_exposure_pos": 10,
       "propensity_score": 0.14,
-      "tags": ["峡谷", "喀斯特地缝", "潭水", "中级徒步"],
-      "updated_at": "2026-12-05T08:25:00Z"
+      "tags": [
+        "峡谷",
+        "喀斯特地缝",
+        "潭水",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T08:25:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-115",
@@ -208,8 +306,15 @@
       "completion_rate": 0.94,
       "logged_exposure_pos": 3,
       "propensity_score": 0.54,
-      "tags": ["丹霞", "栈道", "休闲徒步", "低海拔"],
-      "updated_at": "2026-12-05T07:40:00Z"
+      "tags": [
+        "丹霞",
+        "栈道",
+        "休闲徒步",
+        "低海拔"
+      ],
+      "updated_at": "2026-12-05T07:40:00Z",
+      "last_surveyed_at": "2026-12-05T06:00:00Z",
+      "storm_after_survey": false
     },
     {
       "trail_id": "TRL-116",
@@ -222,8 +327,59 @@
       "completion_rate": 0.88,
       "logged_exposure_pos": 6,
       "propensity_score": 0.28,
-      "tags": ["海岸线", "海崖", "灯塔", "中级徒步"],
-      "updated_at": "2026-12-05T08:05:00Z"
+      "tags": [
+        "海岸线",
+        "海崖",
+        "灯塔",
+        "中级徒步"
+      ],
+      "updated_at": "2026-12-05T08:05:00Z",
+      "last_surveyed_at": "2026-12-05T07:00:00Z",
+      "storm_after_survey": false
+    },
+    {
+      "trail_id": "TRL-117",
+      "name": "雨崩神瀑冰湖藏地经典转山线",
+      "region": "yunnan_shangrila",
+      "terrain": "alpine_meadow",
+      "distance_km": 27.5,
+      "cumulative_climb_m": 1520,
+      "max_elevation_m": 3900,
+      "completion_rate": 0.82,
+      "logged_exposure_pos": 8,
+      "propensity_score": 0.2,
+      "tags": [
+        "雪山",
+        "神瀑",
+        "冰湖",
+        "藏地转山",
+        "高阶穿越"
+      ],
+      "updated_at": "2026-12-05T07:30:00Z",
+      "last_surveyed_at": "2026-12-05T06:40:00Z",
+      "storm_after_survey": false
+    },
+    {
+      "trail_id": "TRL-118",
+      "name": "贡嘎西南坡经典长线重装穿越",
+      "region": "west_sichuan",
+      "terrain": "alpine_meadow",
+      "distance_km": 34.0,
+      "cumulative_climb_m": 1850,
+      "max_elevation_m": 4550,
+      "completion_rate": 0.77,
+      "logged_exposure_pos": 9,
+      "propensity_score": 0.17,
+      "tags": [
+        "雪山",
+        "贡嘎",
+        "高海拔垭口",
+        "重装露营",
+        "经典长线"
+      ],
+      "updated_at": "2026-12-05T06:30:00Z",
+      "last_surveyed_at": "2026-12-02T08:00:00Z",
+      "storm_after_survey": true
     }
   ]
 }

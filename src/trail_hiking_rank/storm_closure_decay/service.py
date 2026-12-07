@@ -86,6 +86,7 @@ class StormClosureDecayService:
         scored_routes: Sequence[EffortScoredRoute],
         reference_time: str = "2026-12-05T12:00:00Z",
         extra_alerts: Sequence[dict[str, Any]] | None = None,
+        base_score_by_trail: dict[str, float] | None = None,
     ) -> ClosureEvaluationBatch:
         """Filter hard-closed trails and apply time decay to soft-warned candidates."""
         combined_alerts: list[Any] = [dict(a) for a in self._active_closures]
@@ -101,4 +102,5 @@ class StormClosureDecayService:
             half_life_hours=self.half_life_hours,
             soft_decay_floor=self.soft_decay_floor,
             hard_cutoff_rainfall_mm=self.hard_cutoff_rainfall_mm,
+            base_score_by_trail=base_score_by_trail,
         )

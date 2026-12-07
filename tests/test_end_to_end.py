@@ -192,5 +192,80 @@ class TestEndToEnd(unittest.TestCase):
             thread.join(timeout=2)
 
 
+    def test_named_route_admitted_but_pure_hotpot_query_rejected(self) -> None:
+        """End-to-end OOD gate: 雨崩神瀑 search is admitted while 雪山火锅 is rejected."""
+        pipeline = TrailRerankPipeline(db_path=self.db_path)
+        named = pipeline.rerank(
+            HikerQueryContext(query_id="Q-E2E-NAMED", query_text="雨崩神瀑徒步怎么走", top_k=8)
+        )
+        self.assertEqual(named["status"], "OK")
+        self.assertFalse(named["ood_rejected"])
+        self.assertIn("TRL-117", {e["trail_id"] for e in named["packed_sequence"]["entries"]})
+
+        hotpot = pipeline.rerank(
+            HikerQueryContext(query_id="Q-E2E-HOTPOT", query_text="雪山火锅", top_k=5)
+        )
+        self.assertEqual(hotpot["status"], "OOD_REJECTED")
+        self.assertTrue(hotpot["ood_rejected"])
+        self.assertIn("non_outdoor_intent_detected", hotpot["rejection_reason"])
+
+    def test_condition_review_penalizes_storm_unsurveyed_and_clears_after_resurvey(self) -> None:
+        """Post-storm un-re-surveyed long route is down-ranked, then recovers after a fresh survey."""
+        pipeline = TrailRerankPipeline(db_path=self.db_path)
+        routes = pipeline.load_default_routes()
+        query = HikerQueryContext(
+            query_id="Q-E2E-COND",
+            query_text="高海拔重装拉练 雪山草甸垭口穿越",
+            fitness_level="advanced",
+            top_k=12,
+        )
+        before = pipeline.rerank(query=query, raw_routes=routes)
+        before_map = {x["trail_id"]: x for x in before["condition_review"]["reviewed_routes"]}
+        self.assertEqual(before_map["TRL-118"]["condition_state"], "STORM_AFTER_SURVEY")
+        self.assertLess(before_map["TRL-118"]["condition_factor"], 1.0)
+        self.assertIn("long_route_classic_relief", before_map["TRL-118"]["penalty_reasons"])
+
+        resurveyed = [dict(r) for r in routes]
+        for route in resurveyed:
+            if route["trail_id"] == "TRL-118":
+                route["storm_after_survey"] = False
+                route["last_surveyed_at"] = "2026-12-05T10:30:00Z"
+        after = pipeline.rerank(query=query, raw_routes=resurveyed)
+        after_map = {x["trail_id"]: x for x in after["condition_review"]["reviewed_routes"]}
+        self.assertEqual(after_map["TRL-118"]["condition_state"], "FRESH")
+        self.assertEqual(after_map["TRL-118"]["condition_factor"], 1.0)
+
+    def test_evening_departure_removes_routes_that_cannot_finish_before_sunset(self) -> None:
+        """Evening daylight window moves too-long routes off the board and keeps feasible ones."""
+        pipeline = TrailRerankPipeline(db_path=self.db_path)
+        query = HikerQueryContext(
+            query_id="Q-E2E-DAY",
+            query_text="傍晚短途徒步 海岸线林道",
+            fitness_level="intermediate",
+            top_k=6,
+            reference_time="2026-12-05T15:30:00Z",
+            departure_time="2026-12-05T15:30:00Z",
+            sunset_time="2026-12-05T19:30:00Z",
+        )
+        result = pipeline.rerank(query=query)
+        daylight = result["daylight_window"]
+        self.assertTrue(daylight["active"])
+        self.assertGreater(daylight["eliminated_count"], 0)
+        # Every final-board entry must come from the daylight-feasible survivor set.
+        feasible = {s["trail_id"] for s in daylight["survivors"]}
+        self.assertTrue(all(e["trail_id"] in feasible for e in result["packed_sequence"]["entries"]))
+        for removed in daylight["eliminated"]:
+            self.assertGreater(removed["estimated_hours"], removed["available_daylight_hours"])
+
+    def test_daylight_filter_inactive_without_sunset_window(self) -> None:
+        """Without departure/sunset inputs the daylight filter stays inactive and removes nothing."""
+        pipeline = TrailRerankPipeline(db_path=self.db_path)
+        result = pipeline.rerank(
+            HikerQueryContext(query_id="Q-E2E-NODAY", query_text="周末中级徒步 峡谷", top_k=6)
+        )
+        self.assertFalse(result["daylight_window"]["active"])
+        self.assertEqual(result["daylight_window"]["eliminated_count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

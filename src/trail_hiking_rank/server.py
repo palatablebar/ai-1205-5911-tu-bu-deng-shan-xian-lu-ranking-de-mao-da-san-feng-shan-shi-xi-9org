@@ -112,6 +112,8 @@ def build_handler_class(pipeline: TrailRerankPipeline) -> type[BaseHTTPRequestHa
                 return
 
             if path == "/api/v1/trail/rerank":
+                departure_raw = body.get("departure_time")
+                sunset_raw = body.get("sunset_time")
                 query = HikerQueryContext(
                     query_id=str(body.get("query_id", "QRY-HTTP")),
                     query_text=str(body.get("query_text", "")),
@@ -120,6 +122,8 @@ def build_handler_class(pipeline: TrailRerankPipeline) -> type[BaseHTTPRequestHa
                     target_climb_m=float(body.get("target_climb_m", 700.0)),
                     top_k=int(body.get("top_k", 8)),
                     reference_time=str(body.get("reference_time", "2026-12-05T12:00:00Z")),
+                    departure_time=str(departure_raw) if departure_raw is not None else None,
+                    sunset_time=str(sunset_raw) if sunset_raw is not None else None,
                 )
                 raw_routes = body.get("routes")
                 extra_alerts = body.get("extra_alerts")

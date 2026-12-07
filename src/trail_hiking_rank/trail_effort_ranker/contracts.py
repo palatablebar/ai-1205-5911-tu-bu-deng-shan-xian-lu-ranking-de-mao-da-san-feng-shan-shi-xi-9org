@@ -19,6 +19,8 @@ class HikerQueryContext:
     target_climb_m: float = 700.0
     top_k: int = 8
     reference_time: str = "2026-12-05T12:00:00Z"
+    departure_time: str | None = None
+    sunset_time: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize hiker query context into a JSON-safe dictionary."""
@@ -30,6 +32,8 @@ class HikerQueryContext:
             "target_climb_m": self.target_climb_m,
             "top_k": self.top_k,
             "reference_time": self.reference_time,
+            "departure_time": self.departure_time,
+            "sunset_time": self.sunset_time,
         }
 
 

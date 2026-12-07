@@ -145,6 +145,69 @@ class TestTrailEffortRanker(unittest.TestCase):
         self.assertEqual(ranked.scored_routes[0].signal.trail_id, "TRL-EASY")
         self.assertAlmostEqual(sum(r.calibrated_prob for r in ranked.scored_routes), 1.0, places=5)
 
+    def test_named_route_search_bypasses_non_outdoor_keyword_gate(self) -> None:
+        """A query mentioning a known trail name (雨崩神瀑) is admitted even with hotpot wording."""
+        ranker = TrailEffortRankerService(named_route_allowlist=["雨崩神瀑"])
+        query = HikerQueryContext(query_id="Q-NAMED", query_text="雨崩神瀑附近有没有火锅")
+        rejected, reason = ranker.check_ood_intent(query)
+        self.assertFalse(rejected, msg=f"named route should be admitted, got reason={reason}")
+
+    def test_pure_hotpot_query_without_named_route_still_rejected(self) -> None:
+        """'雪山火锅' stays OOD-rejected: non-outdoor wording with no named-route hit."""
+        ranker = TrailEffortRankerService(named_route_allowlist=["雨崩神瀑"])
+        query = HikerQueryContext(query_id="Q-HOTPOT", query_text="雪山火锅")
+        rejected, reason = ranker.check_ood_intent(query)
+        self.assertTrue(rejected)
+        self.assertIn("non_outdoor_intent_detected", reason)
+
+    def test_named_route_match_lifts_target_trail_into_top_rank(self) -> None:
+        """Name-match bonus surfaces the explicitly requested classic route despite effort mismatch."""
+        batch = self.extractor.extract_batch(
+            [
+                {
+                    "trail_id": "TRL-GENERIC",
+                    "name": "城郊休闲绿道散步线",
+                    "terrain": "forest_trail",
+                    "distance_km": 15.0,
+                    "cumulative_climb_m": 700,
+                    "completion_rate": 0.85,
+                    "propensity_score": 0.5,
+                },
+                {
+                    "trail_id": "TRL-YUBENG",
+                    "name": "雨崩神瀑冰湖藏地经典转山线",
+                    "terrain": "alpine_meadow",
+                    "distance_km": 27.5,
+                    "cumulative_climb_m": 1520,
+                    "max_elevation_m": 3900,
+                    "completion_rate": 0.82,
+                    "propensity_score": 0.2,
+                },
+            ],
+            requested_k=2,
+        )
+        ranker = TrailEffortRankerService(named_route_allowlist=["雨崩神瀑"])
+        query = HikerQueryContext(
+            query_id="Q-NAME-RANK",
+            query_text="雨崩神瀑徒步怎么走",
+            target_distance_km=15.0,
+            target_climb_m=700.0,
+        )
+        ranked = ranker.score_candidates(batch.candidates, query)
+        self.assertFalse(ranked.ood_rejected)
+        self.assertEqual(ranked.scored_routes[0].signal.trail_id, "TRL-YUBENG")
+
+    def test_set_named_route_allowlist_replaces_tokens(self) -> None:
+        """Runtime allowlist replacement changes OOD decisions deterministically."""
+        ranker = TrailEffortRankerService(named_route_allowlist=["雨崩神瀑"])
+        self.assertIn("雨崩神瀑", ranker.named_route_allowlist)
+        ranker.set_named_route_allowlist(["虎跳峡", "  "])
+        self.assertEqual(ranker.named_route_allowlist, ("虎跳峡",))
+        admitted, _ = ranker.check_ood_intent(
+            HikerQueryContext(query_id="Q1", query_text="虎跳峡徒步攻略")
+        )
+        self.assertFalse(admitted)
+
 
 if __name__ == "__main__":
     unittest.main()

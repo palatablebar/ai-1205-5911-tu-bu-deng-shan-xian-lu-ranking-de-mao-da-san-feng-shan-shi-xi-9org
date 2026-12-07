@@ -81,11 +81,25 @@ _FITNESS_IDEAL_EFFORT: dict[str, float] = {
 }
 
 
-def detect_ood_query(query: HikerQueryContext) -> tuple[bool, str]:
-    """Reject out-of-domain non-outdoor queries instead of returning misleading trails."""
+def detect_ood_query(
+    query: HikerQueryContext,
+    named_route_allowlist: Sequence[str] = (),
+) -> tuple[bool, str]:
+    """Reject out-of-domain non-outdoor queries instead of returning misleading trails.
+
+    Explicit trail-name mentions (e.g. a hiker searching "雨崩神瀑怎么走") bypass the
+    keyword gate even when surrounding wording is non-outdoor, so named-route searches
+    still reach the ranking pipeline. Pure non-outdoor queries such as "雪山火锅" remain
+    rejected because no known trail name is hit.
+    """
     text = query.query_text.strip().lower()
     if not text:
         return True, "empty_query_text"
+
+    for route_name in named_route_allowlist:
+        token = str(route_name).strip().lower()
+        if token and token in text:
+            return False, ""
 
     outdoor_hits = sum(1 for kw in _OUTDOOR_KEYWORDS if kw in text)
     non_outdoor_hits = sum(1 for kw in _NON_OUTDOOR_KEYWORDS if kw in text)
@@ -94,12 +108,13 @@ def detect_ood_query(query: HikerQueryContext) -> tuple[bool, str]:
     if alpha_num == 0:
         return True, "non_informative_punctuation_query"
 
-    if non_outdoor_hits > 0 and outdoor_hits == 0:
+    # Food/entertainment wording (e.g. "雪山火锅") signals non-route intent even when an
+    # outdoor-looking word such as "雪山" appears alongside it; named-route searches were
+    # already rescued above, so any remaining non-outdoor hit is rejected outright.
+    if non_outdoor_hits > 0:
         return True, f"non_outdoor_intent_detected(hits={non_outdoor_hits})"
 
     if outdoor_hits == 0 and len(text) >= 3:
-        if non_outdoor_hits > 0:
-            return True, "mixed_non_outdoor_low_relevance"
         return True, "no_outdoor_hiking_domain_signal"
 
     return False, ""
@@ -138,7 +153,34 @@ def stable_temperature_softmax(
     return [val / denom for val in exps]
 
 
-def compute_effort_match_score(signal: TrailCandidateSignal, query: HikerQueryContext) -> float:
+def compute_named_route_boost(
+    signal: TrailCandidateSignal,
+    query: HikerQueryContext,
+    named_route_allowlist: Sequence[str] = (),
+    boost: float = 0.3,
+) -> float:
+    """Return an explicit-intent logit boost when the query names this trail directly.
+
+    A direct trail-name mention is one of the strongest relevance signals available, so the
+    boost is applied on the fused logit (not diluted inside the effort-match weight) to ensure
+    the requested classic line surfaces even when default distance/climb targets mismatch it.
+    Routes the query does not name receive zero boost, leaving ordinary ranking untouched.
+    """
+    text_lower = query.query_text.lower()
+    name_lower = signal.name.lower()
+    if name_lower and name_lower in text_lower:
+        return boost
+    for route_name in named_route_allowlist:
+        token = str(route_name).strip().lower()
+        if len(token) >= 2 and token in text_lower and token in name_lower:
+            return boost
+    return 0.0
+
+
+def compute_effort_match_score(
+    signal: TrailCandidateSignal,
+    query: HikerQueryContext,
+) -> float:
     """Compute hiker physical match score from distance delta, climb delta, and fitness tier."""
     target_dist = max(1.0, float(query.target_distance_km))
     target_climb = max(50.0, float(query.target_climb_m))
@@ -172,9 +214,10 @@ def rank_trail_efforts(
     min_temperature: float = 0.05,
     min_propensity: float = 0.08,
     max_ips_clip: float = 8.0,
+    named_route_allowlist: Sequence[str] = (),
 ) -> EffortRankingBatch:
     """Execute OOD guard, dual-path IPS-debiased scoring, and temperature-calibrated Softmax."""
-    rejected, reason = detect_ood_query(query)
+    rejected, reason = detect_ood_query(query, named_route_allowlist=named_route_allowlist)
     if rejected:
         return EffortRankingBatch(
             query_id=query.query_id,
@@ -199,8 +242,9 @@ def rank_trail_efforts(
         ips_w = compute_ips_weight(sig.propensity_score, min_propensity=min_propensity, max_ips_clip=max_ips_clip)
         debiased_comp = min(1.8, sig.completion_rate * (1.0 + 0.18 * math.log1p(ips_w)))
         effort_score = compute_effort_match_score(sig, query)
+        name_boost = compute_named_route_boost(sig, query, named_route_allowlist=named_route_allowlist)
         comp_logit = round(debiased_comp, 4)
-        logit = (completion_weight * comp_logit) + (effort_match_weight * effort_score)
+        logit = (completion_weight * comp_logit) + (effort_match_weight * effort_score) + name_boost
         preliminary.append((sig, comp_logit, effort_score, ips_w, round(debiased_comp, 4), round(logit, 4)))
         raw_logits.append(logit)
 

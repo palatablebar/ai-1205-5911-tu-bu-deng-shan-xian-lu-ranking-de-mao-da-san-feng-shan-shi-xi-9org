@@ -14,10 +14,12 @@
 
 | 子系统 | 核心职责 | 调用入口 | 关键源码 | 对应测试 |
 | --- | --- | --- | --- | --- |
-| `route_signal_extractor` | 里程、累计爬升、最高海拔与地貌标签解析，计算体力指数并执行空候选集安全保护 | 模块门面 `service.py` | `src/trail_hiking_rank/route_signal_extractor/contracts.py`, `src/trail_hiking_rank/route_signal_extractor/route_parser.py`, `src/trail_hiking_rank/route_signal_extractor/service.py` | `tests/test_route_signal_extractor.py` |
-| `trail_effort_ranker` | 完走率与体力匹配双路精排、IPS 曝光纠偏、max-shift Softmax 温度校准与非户外 OOD 拒识 | 模块门面 `service.py` | `src/trail_hiking_rank/trail_effort_ranker/contracts.py`, `src/trail_hiking_rank/trail_effort_ranker/effort_ranker.py`, `src/trail_hiking_rank/trail_effort_ranker/service.py` | `tests/test_trail_effort_ranker.py` |
+| `route_signal_extractor` | 里程、累计爬升、最高海拔与地貌标签解析，计算体力指数并执行空候选集安全保护；解析复勘时间与暴雨后未复勘标记 | 模块门面 `service.py` | `src/trail_hiking_rank/route_signal_extractor/contracts.py`, `src/trail_hiking_rank/route_signal_extractor/route_parser.py`, `src/trail_hiking_rank/route_signal_extractor/service.py` | `tests/test_route_signal_extractor.py` |
+| `trail_effort_ranker` | 完走率与体力匹配双路精排、IPS 曝光纠偏、max-shift Softmax、具名线路白名单 OOD 放行与非户外 OOD 拒识、显式线路名 logit 提权 | 模块门面 `service.py` | `src/trail_hiking_rank/trail_effort_ranker/contracts.py`, `src/trail_hiking_rank/trail_effort_ranker/effort_ranker.py`, `src/trail_hiking_rank/trail_effort_ranker/service.py` | `tests/test_trail_effort_ranker.py` |
+| `condition_review_ranker` | 路况过期与暴雨后未复勘降权、长距离经典线路扣分缓冲、复勘后旧扣分失效重算 | 模块门面 `service.py` | `src/trail_hiking_rank/condition_review_ranker/contracts.py`, `src/trail_hiking_rank/condition_review_ranker/condition_review.py`, `src/trail_hiking_rank/condition_review_ranker/service.py` | `tests/test_condition_review_ranker.py` |
 | `terrain_quota_matrix` | 峡谷/高山草甸/林道/丹霞/海岸线五类地貌最大余额法配额守恒与 `config_hash` 缓存失效 | 模块门面 `service.py` | `src/trail_hiking_rank/terrain_quota_matrix/contracts.py`, `src/trail_hiking_rank/terrain_quota_matrix/terrain_quota.py`, `src/trail_hiking_rank/terrain_quota_matrix/service.py` | `tests/test_terrain_quota_matrix.py` |
-| `storm_closure_decay` | 暴雨/泥石流封山预警显式多规则优先级裁决、指数时效衰减与策略哈希联动失效 | 模块门面 `service.py` | `src/trail_hiking_rank/storm_closure_decay/contracts.py`, `src/trail_hiking_rank/storm_closure_decay/closure_decay.py`, `src/trail_hiking_rank/storm_closure_decay/service.py` | `tests/test_storm_closure_decay.py` |
+| `storm_closure_decay` | 暴雨/泥石流封山预警显式多规则优先级裁决、指数时效衰减与策略哈希联动失效，支持在路况调整分上叠加衰减 | 模块门面 `service.py` | `src/trail_hiking_rank/storm_closure_decay/contracts.py`, `src/trail_hiking_rank/storm_closure_decay/closure_decay.py`, `src/trail_hiking_rank/storm_closure_decay/service.py` | `tests/test_storm_closure_decay.py` |
+| `daylight_window_filter` | 按里程/爬升与体能等级估算徒步时长，傍晚出发时剔除日落前无法完成的线路 | 模块门面 `service.py` | `src/trail_hiking_rank/daylight_window_filter/contracts.py`, `src/trail_hiking_rank/daylight_window_filter/daylight_filter.py`, `src/trail_hiking_rank/daylight_window_filter/service.py` | `tests/test_daylight_window_filter.py` |
 | `elevation_band_packer` | 结合海拔爬升档位分布与连续地貌防聚集打散约束的终排序列组装 | 模块门面 `service.py` | `src/trail_hiking_rank/elevation_band_packer/contracts.py`, `src/trail_hiking_rank/elevation_band_packer/band_reranker.py`, `src/trail_hiking_rank/elevation_band_packer/service.py` | `tests/test_elevation_band_packer.py` |
 | `trail_rank_config_db` | SQLite WAL `BEGIN IMMEDIATE` 乐观锁策略更新与 `config_hash` 广播中枢 | 模块门面 `service.py` | `src/trail_hiking_rank/trail_rank_config_db/contracts.py`, `src/trail_hiking_rank/trail_rank_config_db/config_wal_db.py`, `src/trail_hiking_rank/trail_rank_config_db/service.py` | `tests/test_trail_rank_config_db.py` |
 | `hike_decision_log` | 精排序列、封山剔除与配额守恒凭证落盘及 `tempfile + os.replace` 原子 JSON 导出 | 模块门面 `service.py` | `src/trail_hiking_rank/hike_decision_log/contracts.py`, `src/trail_hiking_rank/hike_decision_log/decision_journal.py`, `src/trail_hiking_rank/hike_decision_log/service.py` | `tests/test_hike_decision_log.py` |
@@ -29,9 +31,11 @@
 core/trail_wal_store.py
 ├── M6 (trail_rank_config_db)
 ├── M1 (route_signal_extractor) ──▶ M2 (trail_effort_ranker)
-│ ├──▶ M3 (terrain_quota_matrix) ◀── M6.contracts
-│ └──▶ M4 (storm_closure_decay) ◀── M6.contracts
-└── M7 (hike_decision_log) ◀── M5 (elevation_band_packer) ◀── M3, M4
+│                                   ├──▶ M8 (condition_review_ranker)
+│                                   └──▶ M4 (storm_closure_decay, 路况分叠加衰减) ◀── M6.contracts
+│                                         └──▶ M9 (daylight_window_filter)
+├── M3 (terrain_quota_matrix) ◀── M6.contracts
+└── M7 (hike_decision_log) ◀── M5 (elevation_band_packer) ◀── M3, M9
 ```
 
 跨模块调用仅允许引用目标模块的 `__init__.py`、`contracts.py` 或 `service.py`，禁止跨模块导入私有算法文件。

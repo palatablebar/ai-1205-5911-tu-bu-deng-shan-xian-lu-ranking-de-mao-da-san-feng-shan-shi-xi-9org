@@ -2,7 +2,7 @@
 
 # Trail Hiking Rank Engine (`trail_hiking_rank`)
 
-Python 3.11 标准库实现的户外徒步登山线路精排与地貌打散封山时效重排系统。面向户外徒步探索榜场景，结合完走率与体力匹配度双路打分、IPS 曝光纠偏、温度校准 Softmax、最大余额法地貌配额守恒、暴雨/泥石流封山优先级裁决与时效衰减、海拔爬升档位连续打散约束，以及基于 SQLite WAL 乐观锁的配置发布与决策审计落盘。
+Python 3.11 标准库实现的户外徒步登山线路精排与地貌打散封山时效重排系统。面向户外徒步探索榜场景，结合完走率与体力匹配度双路打分、IPS 曝光纠偏、温度校准 Softmax、具名线路白名单 OOD 放行、路况复勘降权与经典长线保护、最大余额法地貌配额守恒、暴雨/泥石流封山优先级裁决与时效衰减、傍晚出发日落窗口可行性过滤、海拔爬升档位连续打散约束，以及基于 SQLite WAL 乐观锁的配置发布与决策审计落盘。
 
 ## 快速开始
 
@@ -44,10 +44,12 @@ docker compose up --build
 
 ## 模块架构
 
-- `route_signal_extractor`: 里程、累计爬升、海拔与地貌标签解析及空候选保护
-- `trail_effort_ranker`: 完走率与体力匹配双路精排、IPS 纠偏、max-shift Softmax 与 OOD 拒识
+- `route_signal_extractor`: 里程、累计爬升、海拔与地貌标签解析、复勘时间/暴雨标记解析及空候选保护
+- `trail_effort_ranker`: 完走率与体力匹配双路精排、IPS 纠偏、max-shift Softmax、具名线路白名单 OOD 放行与 OOD 拒识
+- `condition_review_ranker`: 路况过期与暴雨后未复勘降权、长距离经典线路扣分缓冲、复勘后旧扣分失效重算
 - `terrain_quota_matrix`: 五类地貌（峡谷/高山草甸/林道/丹霞/海岸线）最大余额法配额守恒
-- `storm_closure_decay`: 暴雨与泥石流封山预警多规则优先级裁决与时效衰减剔除
+- `storm_closure_decay`: 暴雨与泥石流封山预警多规则优先级裁决与时效衰减剔除（可在路况调整分上叠加）
+- `daylight_window_filter`: 里程/爬升估时与傍晚出发日落窗口可行性过滤
 - `elevation_band_packer`: 海拔爬升档位分布与连续地貌打散重排打包
 - `trail_rank_config_db`: SQLite WAL `BEGIN IMMEDIATE` 乐观锁策略表与版本哈希广播
 - `hike_decision_log`: 精排序列、封山剔除及配额凭证落盘与原子 JSON 快照导出

@@ -21,6 +21,26 @@
     "hard_cutoff_rainfall_mm": 65.0,
     "stale_alert_ttl_hours": 72.0
   },
+  "condition_review": {
+    "long_route_distance_km": 25.0,
+    "stale_survey_ttl_hours": 48.0,
+    "stale_penalty_factor": 0.92,
+    "storm_penalty_factor": 0.78,
+    "long_route_penalty_share": 0.25,
+    "combined_factor_floor": 0.6
+  },
+  "daylight_window": {
+    "evening_departure_hour": 16.0,
+    "rest_minutes_per_hour": 6.0
+  },
+  "named_route_allowlist": [
+    "雨崩神瀑",
+    "雨崩",
+    "神瀑",
+    "长坪沟",
+    "虎跳峡",
+    "武功山"
+  ],
   "packer": {
     "max_consecutive_same_terrain": 1,
     "max_consecutive_same_band": 2,

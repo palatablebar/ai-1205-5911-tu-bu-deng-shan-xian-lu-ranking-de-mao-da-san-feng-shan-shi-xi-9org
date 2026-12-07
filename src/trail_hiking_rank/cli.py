@@ -9,12 +9,14 @@ import sys
 import tempfile
 from typing import Any, Sequence
 
+from trail_hiking_rank.condition_review_ranker import ConditionReviewService
 from trail_hiking_rank.core import (
     RevisionConflictError,
     TrailWalStore,
     load_json_config,
     resolve_project_root,
 )
+from trail_hiking_rank.daylight_window_filter import DaylightWindowFilterService
 from trail_hiking_rank.elevation_band_packer import (
     ElevationBandPackerService,
     PackedSequenceResult,
@@ -33,6 +35,20 @@ from trail_hiking_rank.trail_rank_config_db import (
 )
 
 
+def _build_named_route_allowlist(routes: Sequence[dict[str, Any]]) -> tuple[str, ...]:
+    """Collect explicit trail names that rescue named-route searches from the OOD gate."""
+    configured = load_json_config("configs/trail_defaults.json").get("named_route_allowlist", [])
+    names: list[str] = []
+    if isinstance(configured, (list, tuple)):
+        names.extend(str(item).strip() for item in configured if str(item).strip())
+    for route in routes:
+        if isinstance(route, dict):
+            name = str(route.get("name", "")).strip()
+            if name:
+                names.append(name)
+    return tuple(dict.fromkeys(names))
+
+
 class TrailRerankPipeline:
     """Orchestrates all 7 trail ranking modules with synchronized config_hash broadcasts."""
 
@@ -41,8 +57,10 @@ class TrailRerankPipeline:
         self.config_service = TrailConfigService(self.wal_store)
         self.extractor = RouteSignalExtractorService()
         self.effort_ranker = TrailEffortRankerService()
+        self.condition_service = ConditionReviewService()
         self.quota_service = TerrainQuotaService()
         self.closure_service = StormClosureDecayService()
+        self.daylight_service = DaylightWindowFilterService()
         self.band_packer = ElevationBandPackerService()
         self.decision_log = HikeDecisionLogService(self.wal_store)
 
@@ -62,7 +80,7 @@ class TrailRerankPipeline:
         raw_routes: Sequence[dict[str, Any]] | None = None,
         extra_alerts: Sequence[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Execute extraction -> effort ranking -> storm closure decay -> quota -> packing -> log."""
+        """Execute extraction -> effort ranking -> condition review -> storm closure -> daylight -> quota -> packing -> log."""
         candidates_raw = list(raw_routes) if raw_routes is not None else self.load_default_routes()
         extraction = self.extractor.extract_batch(candidates_raw, requested_k=query.top_k)
 
@@ -96,6 +114,9 @@ class TrailRerankPipeline:
                 "packed_sequence": empty_pack.to_dict(),
             }
 
+        # Named-route searches (e.g. "雨崩神瀑") bypass the non-outdoor OOD keyword gate,
+        # while purely non-outdoor queries such as "雪山火锅" stay rejected.
+        self.effort_ranker.set_named_route_allowlist(_build_named_route_allowlist(candidates_raw))
         effort_batch = self.effort_ranker.score_candidates(extraction.candidates, query)
         if effort_batch.ood_rejected:
             empty_pack = PackedSequenceResult(
@@ -127,18 +148,42 @@ class TrailRerankPipeline:
                 "packed_sequence": empty_pack.to_dict(),
             }
 
+        # Road-condition re-survey penalties: stale / post-storm un-re-surveyed trails are
+        # down-ranked, long classic routes receive relief, and a fresh re-survey clears the
+        # old penalty because the factor is recomputed from the latest survey timestamp.
+        condition_batch = self.condition_service.review_conditions(
+            scored_routes=effort_batch.scored_routes,
+            reference_time=query.reference_time,
+        )
+        condition_score_by_trail = {
+            item.scored_route.signal.trail_id: item.condition_score
+            for item in condition_batch.reviewed_routes
+        }
+        # Storm closure arbitration compounds on top of the condition-adjusted score.
         closure_batch = self.closure_service.evaluate_routes(
             scored_routes=effort_batch.scored_routes,
             reference_time=query.reference_time,
             extra_alerts=extra_alerts,
+            base_score_by_trail=condition_score_by_trail,
         )
-        surviving_scored = [item.scored_route for item in closure_batch.survivors]
+
+        # Evening departure: estimate finish time from distance and climb, then move trails
+        # that cannot finish before sunset out of the board.
+        daylight_batch = self.daylight_service.filter_routes(
+            survivors=closure_batch.survivors,
+            reference_time=query.reference_time,
+            fitness_level=query.fitness_level,
+            departure_time=query.departure_time,
+            sunset_time=query.sunset_time,
+        )
+        daylight_survivors = [item.decayed_route for item in daylight_batch.survivors]
+        surviving_scored = [item.scored_route for item in daylight_survivors]
         quota_plan = self.quota_service.compute_quota_for_routes(
             target_k=query.top_k,
             scored_routes=surviving_scored,
         )
         packed = self.band_packer.pack_sequence(
-            survivors=closure_batch.survivors,
+            survivors=daylight_survivors,
             quota_plan=quota_plan,
         )
         voucher = self.decision_log.record_rerank_decision(
@@ -155,7 +200,9 @@ class TrailRerankPipeline:
             "policy_version": voucher.policy_version,
             "ood_rejected": False,
             "extraction": extraction.diagnostics.to_dict(),
+            "condition_review": condition_batch.to_dict(),
             "closure_evaluation": closure_batch.to_dict(),
+            "daylight_window": daylight_batch.to_dict(),
             "quota_plan": quota_plan.to_dict(),
             "packed_sequence": packed.to_dict(),
             "diversity_metrics": self.band_packer.measure_sequence_diversity(packed),

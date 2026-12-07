@@ -16,6 +16,29 @@
 | `completion_rate` | float | `[0.05, 1.0]` | 历史徒步完走率 |
 | `logged_exposure_pos` | int | `>= 1` | 历史榜单曝光位置 |
 | `propensity_score` | float | `[0.01, 1.0]` | 历史曝光倾向度估计值，用于 IPS 纠偏 |
+| `last_surveyed_at` | string | ISO-8601 UTC 或空串 | 最近一次管护路况复勘时间；空串视为无复勘记录（`NEVER_SURVEYED`） |
+| `storm_after_survey` | bool | `true / false` | 最近复勘之后是否发生暴雨且尚未再次复勘；为 `true` 时触发暴雨后未复勘降权 |
+
+### 1.1 路况复勘降权状态（`condition_review_ranker`）
+
+| 状态常量 | 触发条件 | 默认扣分系数 |
+| :--- | :--- | :--- |
+| `FRESH` | 复勘时间在 TTL（默认 48h）内且无暴雨后未复勘标记 | `1.0`（不扣分） |
+| `STALE_SURVEY` | 复勘时间早于 TTL | `0.92` |
+| `STORM_AFTER_SURVEY` | `storm_after_survey=true`（暴雨后未复勘） | `0.78` |
+| `NEVER_SURVEYED` | 缺失或无法解析复勘时间 | `0.78` |
+
+- 长距离线路（里程 ≥ `long_route_distance_km`，默认 25km）仅承担 `long_route_penalty_share`（默认 0.25）比例的扣分，系数计算公式为 `1 - (1 - 基础系数) × long_route_penalty_share`，且不低于 `combined_factor_floor`（默认 0.6），避免经典长线被埋没同时保留风险提示。
+- 复勘完成（更新 `last_surveyed_at` 并清除 `storm_after_survey`）后，状态回到 `FRESH`、系数恢复 `1.0`，旧扣分失效并重算名次。
+
+### 1.2 傍晚日落过滤（`daylight_window_filter`）
+
+| 字段名 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `departure_time` | string | 预计出发时间（ISO-8601 UTC），与 `sunset_time` 同时提供时激活过滤 |
+| `sunset_time` | string | 当日日落时间；早于出发时间则视为无效窗口，过滤不激活 |
+| `estimated_hours` | float | 由里程与累计爬升按体能等级（Naismith 规则 + 休息缓冲）估算的徒步时长 |
+| `feasibility_state` | string | `DAYLIGHT_FEASIBLE` / `EXCEEDS_DAYLIGHT_WINDOW` / `DAYLIGHT_FILTER_INACTIVE` |
 
 ## 2. 封山预警字段（`StormClosureAlert`）
 

@@ -21,7 +21,7 @@ from trail_hiking_rank.trail_effort_ranker.effort_ranker import (
 class TrailEffortRankerService:
     """Computes calibrated hiking trail probabilities with IPS debiasing and OOD protection."""
 
-    def __init__(self) -> None:
+    def __init__(self, named_route_allowlist: Sequence[str] | None = None) -> None:
         defaults = load_json_config("configs/trail_defaults.json").get("ranker", {})
         self.completion_weight = float(defaults.get("completion_weight", 0.52))
         self.effort_match_weight = float(defaults.get("effort_match_weight", 0.48))
@@ -29,6 +29,18 @@ class TrailEffortRankerService:
         self.min_temperature = float(defaults.get("min_temperature", 0.05))
         self.min_propensity = float(defaults.get("min_propensity", 0.08))
         self.max_ips_clip = float(defaults.get("max_ips_clip", 8.0))
+        configured = load_json_config("configs/trail_defaults.json").get("named_route_allowlist", [])
+        merged = list(named_route_allowlist) if named_route_allowlist is not None else []
+        if isinstance(configured, (list, tuple)):
+            merged.extend(str(item).strip() for item in configured if str(item).strip())
+        # Preserve order while de-duplicating so allowlist hits stay deterministic.
+        self.named_route_allowlist = tuple(dict.fromkeys(item for item in merged if item))
+
+    def set_named_route_allowlist(self, route_names: Sequence[str]) -> None:
+        """Replace the named-trail allowlist used to rescue explicit trail-name searches from OOD."""
+        self.named_route_allowlist = tuple(
+            dict.fromkeys(str(item).strip() for item in route_names if str(item).strip())
+        )
 
     def score_candidates(
         self,
@@ -47,11 +59,12 @@ class TrailEffortRankerService:
             min_temperature=self.min_temperature,
             min_propensity=self.min_propensity,
             max_ips_clip=self.max_ips_clip,
+            named_route_allowlist=self.named_route_allowlist,
         )
 
     def check_ood_intent(self, query: HikerQueryContext) -> tuple[bool, str]:
         """Inspect whether an incoming query falls outside the outdoor hiking domain."""
-        return detect_ood_query(query)
+        return detect_ood_query(query, named_route_allowlist=self.named_route_allowlist)
 
     def calibrate_probabilities(self, logits: Sequence[float], temperature: float | None = None) -> list[float]:
         """Apply numerically stable max-shift Softmax to arbitrary score logits."""

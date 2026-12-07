@@ -117,6 +117,20 @@ def parse_single_route(raw: Any) -> TrailCandidateSignal | None:
         flags.append("tags_invalid")
 
     updated_at = str(raw.get("updated_at", "")).strip() or "1970-01-01T00:00:00Z"
+
+    last_surveyed_raw = raw.get("last_surveyed_at")
+    last_surveyed_at = str(last_surveyed_raw).strip() if last_surveyed_raw is not None else ""
+    if last_surveyed_raw is not None and not isinstance(last_surveyed_raw, str):
+        flags.append("last_surveyed_at_invalid")
+
+    storm_flag = raw.get("storm_after_survey", False)
+    if isinstance(storm_flag, bool):
+        storm_after_survey = storm_flag
+    else:
+        storm_after_survey = False
+        if storm_flag is not None:
+            flags.append("storm_after_survey_invalid")
+
     band = classify_elevation_band(max_elev_m, climb_m)
     effort_idx = compute_effort_index(distance_km, climb_m, max_elev_m)
 
@@ -136,6 +150,8 @@ def parse_single_route(raw: Any) -> TrailCandidateSignal | None:
         tags=tags,
         updated_at=updated_at,
         sanitized_flags=tuple(flags),
+        last_surveyed_at=last_surveyed_at,
+        storm_after_survey=storm_after_survey,
     )
 
 

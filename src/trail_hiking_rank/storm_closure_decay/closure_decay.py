@@ -160,20 +160,29 @@ def evaluate_closures_and_decay(
     half_life_hours: float = 12.0,
     soft_decay_floor: float = 0.2,
     hard_cutoff_rainfall_mm: float = 65.0,
+    base_score_by_trail: dict[str, float] | None = None,
 ) -> ClosureEvaluationBatch:
-    """Evaluate all candidates against storm alerts, excluding closed trails and decaying soft hits."""
+    """Evaluate all candidates against storm alerts, excluding closed trails and decaying soft hits.
+
+    When ``base_score_by_trail`` is supplied (e.g. road-condition adjusted scores from the
+    condition review stage), the soft-decay multiplier compounds on top of that base score so
+    re-survey penalties and storm decay stack deterministically. Without it the calibrated
+    effort probability remains the base, preserving the original single-stage behavior.
+    """
     active_alerts, ignored_stale = normalize_closure_alerts(raw_alerts, rule_priorities, reference_time)
+    score_overrides = base_score_by_trail or {}
     survivors: list[DecayedScoredRoute] = []
     eliminated: list[ClosureEliminationRecord] = []
 
     for route in scored_routes:
         sig = route.signal
+        base_score = score_overrides.get(sig.trail_id, route.calibrated_prob)
         winner = arbitrate_winning_alert(sig.trail_id, sig.region, active_alerts)
         if winner is None:
             survivors.append(
                 DecayedScoredRoute(
                     scored_route=route,
-                    decayed_score=round(route.calibrated_prob, 6),
+                    decayed_score=round(base_score, 6),
                     decay_factor=1.0,
                     active_rule_code="CLEAR",
                     closure_note="trail_open",
@@ -210,7 +219,7 @@ def evaluate_closures_and_decay(
             half_life_hours=half_life_hours,
             soft_decay_floor=soft_decay_floor,
         )
-        decayed_score = round(route.calibrated_prob * decay, 6)
+        decayed_score = round(base_score * decay, 6)
         survivors.append(
             DecayedScoredRoute(
                 scored_route=route,
